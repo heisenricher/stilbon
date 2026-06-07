@@ -20,8 +20,8 @@ Files are automatically saved to the system Downloads directory under a Stilbon 
 
 ## Download
 
-Get the latest debug build of the application:
-* [download here](app/build/outputs/apk/debug/app-debug.apk)
+Get the latest build of the application:
+* [download here](https://github.com/heisenricher/stilbon/releases/latest)
 * [see all versions](https://github.com/heisenricher/stilbon/releases)
 
 ## Build Requirements
