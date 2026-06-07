@@ -1,0 +1,28 @@
+# Built variants
+build/
+app/build/
+.gradle/
+
+# Local SDK and configuration keys
+local.properties
+signing.properties
+
+# IntelliJ and Android Studio metadata
+.idea/
+*.iml
+*.ipr
+*.iws
+.navigation/
+
+# OS-specific files
+Thumbs.db
+.DS_Store
+
+# Log files
+*.log
+
+# Temporary build/download assets
+gradle-temp/
+gradle-temp2/
+gradle-temp.zip
+gradle-temp2.zip
