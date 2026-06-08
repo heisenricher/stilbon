@@ -32,10 +32,164 @@ class PdfCompressorEngine @Inject constructor(
         config: CompressionConfig,
         onProgress: (CompressionProgress) -> Unit
     ): Result<Unit> {
-        var document: PDDocument? = null
         return try {
             onProgress(CompressionProgress.Analyzing(0.2f))
+            val originalSize = inputFile.length()
 
+            when (config) {
+                is CompressionConfig.Quality -> {
+                    onProgress(CompressionProgress.CompressingImages(0.0f))
+                    val quality = config.qualityPercentage.coerceIn(1, 100)
+                    runCompressionPass(
+                        inputFile = inputFile,
+                        password = password,
+                        scaleFactor = 1.0f,
+                        jpegQuality = quality,
+                        tempOutFile = outputFile,
+                        passProgressMultiplier = 0.7f,
+                        passProgressOffset = 0.2f,
+                        onProgress = onProgress
+                    )
+                    onProgress(CompressionProgress.OptimizingStructure(0.9f))
+                    onProgress(CompressionProgress.Finalizing(1.0f))
+                    Result.success(Unit)
+                }
+                is CompressionConfig.TargetSize -> {
+                    val targetSizeBytes = config.targetSizeBytes
+                    if (targetSizeBytes >= originalSize) {
+                        onProgress(CompressionProgress.CompressingImages(0.0f))
+                        runCompressionPass(
+                            inputFile = inputFile,
+                            password = password,
+                            scaleFactor = 1.0f,
+                            jpegQuality = 90,
+                            tempOutFile = outputFile,
+                            passProgressMultiplier = 0.7f,
+                            passProgressOffset = 0.2f,
+                            onProgress = onProgress
+                        )
+                        onProgress(CompressionProgress.OptimizingStructure(0.9f))
+                        onProgress(CompressionProgress.Finalizing(1.0f))
+                        Result.success(Unit)
+                    } else {
+                        val pass1File = File(context.cacheDir, "compress_pass1_${System.currentTimeMillis()}.pdf")
+                        val pass2File = File(context.cacheDir, "compress_pass2_${System.currentTimeMillis()}.pdf")
+                        val pass3File = File(context.cacheDir, "compress_pass3_${System.currentTimeMillis()}.pdf")
+
+                        try {
+                            val ratio = targetSizeBytes.toFloat() / originalSize.toFloat()
+                            val x1 = ratio.coerceIn(0.1f, 0.9f)
+
+                            onProgress(CompressionProgress.Analyzing(0.3f))
+                            val size1 = runCompressionPass(
+                                inputFile = inputFile,
+                                password = password,
+                                scaleFactor = 0.2f + 0.8f * x1,
+                                jpegQuality = (10 + 80 * x1).toInt().coerceIn(10, 90),
+                                tempOutFile = pass1File,
+                                passProgressMultiplier = 0.25f,
+                                passProgressOffset = 0.1f,
+                                onProgress = onProgress
+                            )
+
+                            if (size1 <= targetSizeBytes && size1 >= targetSizeBytes * 0.95) {
+                                pass1File.copyTo(outputFile, overwrite = true)
+                                onProgress(CompressionProgress.Finalizing(1.0f))
+                                return Result.success(Unit)
+                            }
+
+                            val x2 = if (size1 > targetSizeBytes) {
+                                val shrinkFactor = targetSizeBytes.toFloat() / size1.toFloat()
+                                (x1 * shrinkFactor).coerceIn(0.0f, x1 - 0.05f)
+                            } else {
+                                (x1 + (1.0f - x1) * 0.5f).coerceIn(x1 + 0.05f, 1.0f)
+                            }
+
+                            val size2 = runCompressionPass(
+                                inputFile = inputFile,
+                                password = password,
+                                scaleFactor = 0.2f + 0.8f * x2,
+                                jpegQuality = (10 + 80 * x2).toInt().coerceIn(10, 90),
+                                tempOutFile = pass2File,
+                                passProgressMultiplier = 0.25f,
+                                passProgressOffset = 0.4f,
+                                onProgress = onProgress
+                            )
+
+                            if (size2 <= targetSizeBytes && size2 >= targetSizeBytes * 0.95) {
+                                pass2File.copyTo(outputFile, overwrite = true)
+                                onProgress(CompressionProgress.Finalizing(1.0f))
+                                return Result.success(Unit)
+                            }
+
+                            val denom = size2 - size1
+                            val x3 = if (denom != 0L) {
+                                val slope = (size2 - size1).toFloat() / (x2 - x1)
+                                if (slope != 0f) {
+                                    (x1 + (targetSizeBytes - size1).toFloat() / slope).coerceIn(0.0f, 1.0f)
+                                } else {
+                                    x2
+                                }
+                            } else {
+                                x2
+                            }
+
+                            val size3 = runCompressionPass(
+                                inputFile = inputFile,
+                                password = password,
+                                scaleFactor = 0.2f + 0.8f * x3,
+                                jpegQuality = (10 + 80 * x3).toInt().coerceIn(10, 90),
+                                tempOutFile = pass3File,
+                                passProgressMultiplier = 0.25f,
+                                passProgressOffset = 0.7f,
+                                onProgress = onProgress
+                            )
+
+                            val candidates = mutableListOf<Pair<Long, File>>()
+                            if (pass1File.exists()) candidates.add(Pair(size1, pass1File))
+                            if (pass2File.exists()) candidates.add(Pair(size2, pass2File))
+                            if (pass3File.exists()) candidates.add(Pair(size3, pass3File))
+
+                            val underTarget = candidates.filter { it.first <= targetSizeBytes }
+                            val bestFile = if (underTarget.isNotEmpty()) {
+                                underTarget.maxByOrNull { it.first }?.second
+                            } else {
+                                candidates.minByOrNull { it.first }?.second
+                            }
+
+                            if (bestFile != null && bestFile.exists()) {
+                                bestFile.copyTo(outputFile, overwrite = true)
+                            } else {
+                                return Result.failure(Exception("Failed to generate any valid compression candidate"))
+                            }
+
+                            onProgress(CompressionProgress.Finalizing(1.0f))
+                            Result.success(Unit)
+                        } finally {
+                            if (pass1File.exists()) pass1File.delete()
+                            if (pass2File.exists()) pass2File.delete()
+                            if (pass3File.exists()) pass3File.delete()
+                        }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    private fun runCompressionPass(
+        inputFile: File,
+        password: String?,
+        scaleFactor: Float,
+        jpegQuality: Int,
+        tempOutFile: File,
+        passProgressMultiplier: Float,
+        passProgressOffset: Float,
+        onProgress: (CompressionProgress) -> Unit
+    ): Long {
+        var document: PDDocument? = null
+        try {
             document = if (!password.isNullOrEmpty()) {
                 PDDocument.load(inputFile, password)
             } else {
@@ -43,42 +197,10 @@ class PdfCompressorEngine @Inject constructor(
             }
 
             if (document.isEncrypted) {
-                // If loaded successfully, decrypt it so the output is decrypted
                 document.setAllSecurityToBeRemoved(true)
             }
 
-            onProgress(CompressionProgress.Analyzing(0.6f))
-
-            val originalSize = inputFile.length()
-            
-            // Heuristic to decide JPEG quality and scaling factor
-            val (jpegQuality, scaleFactor) = when (config) {
-                is CompressionConfig.Quality -> {
-                    Pair(config.qualityPercentage.coerceIn(1, 100), 1.0f)
-                }
-                is CompressionConfig.TargetSize -> {
-                    val ratio = config.targetSizeBytes.toFloat() / originalSize.toFloat()
-                    if (ratio >= 0.9f) {
-                        Pair(85, 1.0f)
-                    } else {
-                        // Linearly scale quality between 15% and 80%
-                        val q = (ratio * 100).toInt().coerceIn(15, 80)
-                        val s = if (ratio < 0.5f) {
-                            // Downscale width and height if we need a major size reduction
-                            Math.max(0.5f, Math.sqrt(ratio.toDouble()).toFloat())
-                        } else {
-                            1.0f
-                        }
-                        Pair(q, s)
-                    }
-                }
-            }
-
-            onProgress(CompressionProgress.CompressingImages(0.0f))
-
             val totalPages = document.numberOfPages
-            // Map to keep track of processed images (old COSStream hash/ID to new compressed PDImageXObject)
-            // This prevents duplicating the same image multiple times if it's reused across pages.
             val imageCache = mutableMapOf<String, PDImageXObject>()
 
             for (pageIndex in 0 until totalPages) {
@@ -101,7 +223,6 @@ class PdfCompressorEngine @Inject constructor(
                         try {
                             val originalBitmap = xobject.image
                             if (originalBitmap != null) {
-                                // 1. Handle scale factor if we need to downsample
                                 val scaledBitmap = if (scaleFactor < 1.0f) {
                                     val w = (originalBitmap.width * scaleFactor).toInt().coerceAtLeast(1)
                                     val h = (originalBitmap.height * scaleFactor).toInt().coerceAtLeast(1)
@@ -110,8 +231,6 @@ class PdfCompressorEngine @Inject constructor(
                                     originalBitmap
                                 }
 
-                                // 2. Handle transparency (alpha channel). JPEG doesn't support transparency,
-                                // so we flatten it on a white background first to avoid black boxes.
                                 val flatBitmap = if (scaledBitmap.hasAlpha()) {
                                     val dest = Bitmap.createBitmap(
                                         scaledBitmap.width,
@@ -129,11 +248,9 @@ class PdfCompressorEngine @Inject constructor(
                                     scaledBitmap
                                 }
 
-                                // 3. Re-encode the image to compressed JPEG
                                 val outStream = ByteArrayOutputStream()
                                 flatBitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, outStream)
-                                
-                                // Free memory
+
                                 flatBitmap.recycle()
                                 if (originalBitmap != flatBitmap && originalBitmap != scaledBitmap) {
                                     originalBitmap.recycle()
@@ -141,32 +258,24 @@ class PdfCompressorEngine @Inject constructor(
 
                                 val compressedBytes = outStream.toByteArray()
                                 val byteStream = ByteArrayInputStream(compressedBytes)
-                                
                                 val newImageXObject = JPEGFactory.createFromStream(document, byteStream)
-                                
-                                // Replace in resources and cache
+
                                 resources.put(name, newImageXObject)
                                 imageCache[cacheKey] = newImageXObject
                             }
                         } catch (e: Exception) {
-                            e.printStackTrace() // Keep original if compression fails
+                            e.printStackTrace()
                         }
                     }
                 }
 
-                val progress = (pageIndex + 1).toFloat() / totalPages.toFloat()
-                onProgress(CompressionProgress.CompressingImages(progress))
+                val pageProgress = (pageIndex + 1).toFloat() / totalPages.toFloat()
+                val totalProgress = passProgressOffset + (pageProgress * passProgressMultiplier)
+                onProgress(CompressionProgress.CompressingImages(totalProgress))
             }
 
-            onProgress(CompressionProgress.OptimizingStructure(0.5f))
-            
-            // Save output
-            document.save(outputFile)
-            onProgress(CompressionProgress.Finalizing(1.0f))
-
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
+            document.save(tempOutFile)
+            return tempOutFile.length()
         } finally {
             try {
                 document?.close()

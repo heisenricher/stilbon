@@ -3,23 +3,23 @@ package com.stilbon.app.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Japandi Palette - Light Mode
-val LightBg = Color(0xFFFBFBF9)
-val LightSurface = Color(0xFFF4F0EA)
-val LightTextPrimary = Color(0xFF2C2A29)
-val LightTextSecondary = Color(0xFF7A7774)
-val LightDivider = Color(0xFFE5DFD5)
+val LightBg = Color(0xFFFCFAF6)
+val LightSurface = Color(0xFFF5F4F0)
+val LightTextPrimary = Color(0xFF242221)
+val LightTextSecondary = Color(0xFF6E6A66)
+val LightDivider = Color(0xFFEFECE6)
 
 // Japandi Palette - Dark Mode
-val DarkBg = Color(0xFF121210)
-val DarkSurface = Color(0xFF1D1D1A)
-val DarkTextPrimary = Color(0xFFEDEAE4)
-val DarkTextSecondary = Color(0xFFABA7A1)
-val DarkDivider = Color(0xFF33312E)
+val DarkBg = Color(0xFF0D0D0C)
+val DarkSurface = Color(0xFF161615)
+val DarkTextPrimary = Color(0xFFF2EFEA)
+val DarkTextSecondary = Color(0xFF96928C)
+val DarkDivider = Color(0xFF232321)
 
 // Branding Accents
-val SageGreen = Color(0xFF6B705C)
-val OliveGray = Color(0xFFA5A58D)
-val Terracotta = Color(0xFFD8A48F)
-val SoftCream = Color(0xFFEAE3D2)
+val SageGreen = Color(0xFF5A604E)
+val OliveGray = Color(0xFF9EA38C)
+val Terracotta = Color(0xFFCD8C73)
+val SoftCream = Color(0xFFECE7DB)
 val White = Color(0xFFFFFFFF)
 val Black = Color(0xFF000000)

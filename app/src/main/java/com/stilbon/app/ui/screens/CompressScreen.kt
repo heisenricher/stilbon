@@ -21,10 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Divider
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -93,7 +93,7 @@ fun CompressScreen(
                 title = { Text("Compress PDF", style = MaterialTheme.typography.titleLarge) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back")
+                        Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -112,28 +112,11 @@ fun CompressScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             if (inputUri == null) {
-                // Initial Select file layout
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 40.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Text(
-                        text = "Choose a PDF from your device",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(
-                        onClick = { filePickerLauncher.launch(arrayOf("application/pdf")) },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("Select PDF File", modifier = Modifier.padding(vertical = 6.dp, horizontal = 12.dp))
-                    }
-                }
+                com.stilbon.app.ui.components.SleekFileSelector(
+                    label = "Select PDF Document",
+                    description = "Files are compressed 100% locally",
+                    onClick = { filePickerLauncher.launch(arrayOf("application/pdf")) }
+                )
             } else {
                 // File selected details
                 JapandiCard(modifier = Modifier.fillMaxWidth()) {
@@ -213,7 +196,7 @@ fun CompressScreen(
                             }
                         }
 
-                        Divider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 8.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 8.dp))
 
                         if (mode == CompressMode.QUALITY) {
                             // Quality slider
@@ -362,7 +345,7 @@ fun CompressScreen(
                                             color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.Bold
                                         )
-                                        Divider(color = MaterialTheme.colorScheme.outline)
+                                        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
                                         Text("Original Size: ${formatBytes(origSize)}")
                                         Text("Compressed Size: ${formatBytes(compSize)}")
                                         Text(
@@ -401,7 +384,7 @@ fun CompressScreen(
                                     Text("Open folder", color = MaterialTheme.colorScheme.onBackground)
                                 }
 
-                                Divider(color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(vertical = 8.dp))
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f), modifier = Modifier.padding(vertical = 8.dp))
 
                                 Button(
                                     onClick = { viewModel.reset() },

@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ripple.rememberRipple
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -22,7 +23,7 @@ fun JapandiCard(
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val shape = MaterialTheme.shapes.large
+    val shape = RoundedCornerShape(12.dp)
     
     Card(
         modifier = modifier,
@@ -31,16 +32,16 @@ fun JapandiCard(
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 0.dp,
-            hoveredElevation = 2.dp,
+            hoveredElevation = 1.dp,
             focusedElevation = 0.dp
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)),
         shape = shape
     ) {
         val clickModifier = if (onClick != null) {
             Modifier.clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = rememberRipple(bounded = true, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                indication = rememberRipple(bounded = true, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)),
                 onClick = onClick
             )
         } else {

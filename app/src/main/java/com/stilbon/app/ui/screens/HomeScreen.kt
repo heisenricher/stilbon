@@ -42,8 +42,8 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(scrollState)
-            .padding(horizontal = 24.dp, vertical = 40.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+            .padding(horizontal = 24.dp, vertical = 48.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         // App Header
         Column(
@@ -150,7 +150,7 @@ fun CompressIcon(color: Color) {
         val w = size.width
         val h = size.height
         val margin = 8.dp.toPx()
-        val stroke = 2.5.dp.toPx()
+        val stroke = 1.6.dp.toPx()
 
         // Outer square
         drawRect(
@@ -212,9 +212,7 @@ fun CompressIcon(color: Color) {
 @Composable
 fun ImageToPdfIcon(color: Color) {
     Canvas(modifier = Modifier.size(48.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = 2.5.dp.toPx()
+        val stroke = 1.6.dp.toPx()
 
         // Background Document Shape
         drawRect(
@@ -253,9 +251,7 @@ fun ImageToPdfIcon(color: Color) {
 @Composable
 fun PdfToImageIcon(color: Color) {
     Canvas(modifier = Modifier.size(48.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = 2.5.dp.toPx()
+        val stroke = 1.6.dp.toPx()
 
         // Background Image Shape
         drawRect(
@@ -294,9 +290,7 @@ fun PdfToImageIcon(color: Color) {
 @Composable
 fun MergeIcon(color: Color) {
     Canvas(modifier = Modifier.size(48.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = 2.5.dp.toPx()
+        val stroke = 1.6.dp.toPx()
 
         // Left Document
         drawRect(
@@ -328,9 +322,7 @@ fun MergeIcon(color: Color) {
 @Composable
 fun SplitIcon(color: Color) {
     Canvas(modifier = Modifier.size(48.dp)) {
-        val w = size.width
-        val h = size.height
-        val stroke = 2.5.dp.toPx()
+        val stroke = 1.6.dp.toPx()
 
         // Large base PDF shape
         drawRect(
